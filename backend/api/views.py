@@ -299,3 +299,16 @@ class RecipeViewSet(viewsets.ModelViewSet):
             f'attachment; filename={filename}'
         )
         return response
+
+    @action(
+        detail=True,
+        methods=['get'],
+        url_path='get-link',
+    )
+    def get_link(self, request, pk=None):
+        """Возвращает короткую ссылку на рецепт."""
+        recipe = get_object_or_404(Recipe, pk=pk)
+        short_link = request.build_absolute_uri(
+            f'/s/{recipe.id}'
+        )
+        return Response({'short-link': short_link})
