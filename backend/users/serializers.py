@@ -1,6 +1,8 @@
 from djoser.serializers import UserCreateSerializer, UserSerializer
 from rest_framework import serializers
+from rest_framework import serializers as drf_serializers
 
+from api.fields import Base64ImageField
 from users.models import User
 
 
@@ -80,7 +82,7 @@ class UserWithRecipesSerializer(CustomUserSerializer):
 class SetAvatarSerializer(serializers.ModelSerializer):
     """Сериализатор для добавления/удаления аватара."""
 
-    avatar = serializers.ImageField()
+    avatar = Base64ImageField()
 
     class Meta:
         model = User
@@ -122,3 +124,35 @@ class SubscribeSerializer(serializers.ModelSerializer):
                 'Вы уже подписаны на этого пользователя.'
             )
         return subscription
+
+
+class CustomTokenCreateSerializer(drf_serializers.Serializer):
+    """Сериализатор для получения токена по email и паролю."""
+
+    email = drf_serializers.EmailField()
+    password = drf_serializers.CharField(
+        style={'input_type': 'password'},
+        trim_whitespace=False,
+    )
+
+    def validate(self, attrs):
+        email = attrs.get('email')
+        password = attrs.get('password')
+        if email and password:
+            try:
+                self.user = User.objects.get(email=email)
+            except User.DoesNotExist:
+                self.user = None
+            if self.user is None or not self.user.check_password(password):
+                msg = 'Невозможно войти с предоставленными учетными данными.'
+                raise drf_serializers.ValidationError(
+                    msg,
+                    code='authorization',
+                )
+        else:
+            msg = 'Необходимо указать "email" и "password".'
+            raise drf_serializers.ValidationError(
+                msg,
+                code='authorization',
+            )
+        return attrs
