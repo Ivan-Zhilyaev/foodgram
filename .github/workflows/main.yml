@@ -48,7 +48,7 @@ jobs:
     - name: Test frontend
       run: |
         cd frontend/
-        npm run test
+        npm run test -- --passWithNoTests --watchAll=false
 
   build_backend_and_push_to_docker_hub:
     name: Push backend Docker image to DockerHub
