@@ -38,7 +38,7 @@ class UserViewSet(DjoserUserViewSet):
         """Определяет права доступа в зависимости от action."""
         if self.action in ('list', 'retrieve', 'create'):
             return [AllowAny()]
-        if self.action == 'subscriptions':
+        if self.action in ('subscriptions', 'me'):
             return [IsAuthenticated()]
         return super().get_permissions()
 

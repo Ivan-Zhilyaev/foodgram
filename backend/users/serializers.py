@@ -19,6 +19,20 @@ class CustomUserCreateSerializer(UserCreateSerializer):
             'last_name',
             'password',
         )
+        extra_kwargs = {
+            'email': {'required': True},
+            'first_name': {'required': True},
+            'last_name': {'required': True},
+            'password': {'required': True},
+        }
+
+    def validate_email(self, value):
+        """Проверяет уникальность email."""
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError(
+                'Пользователь с таким email уже существует.'
+            )
+        return value
 
 
 class CustomUserSerializer(UserSerializer):
@@ -88,12 +102,12 @@ class SetAvatarSerializer(serializers.ModelSerializer):
         model = User
         fields = ('avatar',)
 
-    def validate_avatar(self, value):
-        if value is None:
+    def validate(self, attrs):
+        if 'avatar' not in attrs:
             raise serializers.ValidationError(
-                'Файл аватара обязателен.'
+                {'avatar': 'Это поле обязательно.'}
             )
-        return value
+        return attrs
 
 
 class SubscribeSerializer(serializers.ModelSerializer):
