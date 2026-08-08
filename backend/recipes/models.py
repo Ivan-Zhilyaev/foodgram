@@ -104,6 +104,8 @@ class Recipe(models.Model):
         max_length=10,
         unique=True,
         blank=True,
+        null=True,
+        default=None,
         verbose_name='Короткая ссылка'
     )
 
