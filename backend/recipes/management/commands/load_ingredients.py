@@ -2,17 +2,18 @@ import json
 
 from django.core.management.base import BaseCommand
 
+from core.constants import INGREDIENTS_FILE_PATH
 from recipes.models import Ingredient
 
 
 class Command(BaseCommand):
     """Загружает ингредиенты из JSON-файла в базу данных."""
 
-    help = 'Загрузка ингредиентов из data/ingredients.json'
+    help = 'Загрузка ингредиентов из {INGREDIENTS_FILE_PATH}'
 
     def handle(self, *args, **options):
         with open(
-            'data/ingredients.json', encoding='utf-8'
+            INGREDIENTS_FILE_PATH, encoding='utf-8'
         ) as file:
             ingredients_data = json.load(file)
         ingredients_objects = []

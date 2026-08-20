@@ -72,6 +72,8 @@ class FavoriteAdmin(admin.ModelAdmin):
     """Админ-зона избранного."""
 
     list_display = ('id', 'user', 'recipe')
+    search_fields = ('user__username', 'recipe__name')
+    list_filter = ('user',)
 
 
 @admin.register(ShoppingCart)
@@ -79,6 +81,8 @@ class ShoppingCartAdmin(admin.ModelAdmin):
     """Админ-зона списка покупок."""
 
     list_display = ('id', 'user', 'recipe')
+    search_fields = ('user__username', 'recipe__name')
+    list_filter = ('user',)
 
 
 @admin.register(Subscription)

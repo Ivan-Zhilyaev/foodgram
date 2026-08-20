@@ -16,5 +16,12 @@ class UserAdmin(BaseUserAdmin):
         'first_name',
         'last_name',
         'is_staff',
+        'avatar',
     )
     list_filter = ('is_staff', 'is_superuser')
+    fieldsets = BaseUserAdmin.fieldsets + (
+        (None, {'fields': ('avatar',)}),
+    )
+    add_fieldsets = BaseUserAdmin.add_fieldsets + (
+        (None, {'fields': ('avatar',)}),
+    )

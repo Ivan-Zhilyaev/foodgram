@@ -135,7 +135,7 @@ GitHub Actions.
 ### Ссылки
 
 Проект доступен по адресу: [Foodgram](https://food-gram.ru)
-Документация API: [API Docs](https://food-gram.ru/api/docs/) 
+Документация API: [API Docs](https://food-gram.ru/api/docs/)
 
 ## Автор
 

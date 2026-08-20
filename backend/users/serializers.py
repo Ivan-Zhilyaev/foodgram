@@ -1,8 +1,8 @@
 from djoser.serializers import UserCreateSerializer, UserSerializer
+from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 from rest_framework import serializers as drf_serializers
 
-from api.fields import Base64ImageField
 from users.models import User
 
 

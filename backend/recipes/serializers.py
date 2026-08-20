@@ -1,6 +1,6 @@
+from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 
-from api.fields import Base64ImageField
 from recipes.models import Ingredient, Recipe, Tag
 from users.serializers import CustomUserSerializer
 

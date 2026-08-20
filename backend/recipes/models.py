@@ -2,6 +2,17 @@ from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator
 from django.db import models
 
+from core.constants import (
+    MAX_INGREDIENT_NAME_LENGTH,
+    MAX_MEASUREMENT_UNIT_LENGTH,
+    MAX_RECIPE_NAME_LENGTH,
+    MAX_SHORT_LINK_LENGTH,
+    MAX_TAG_NAME_LENGTH,
+    MAX_TAG_SLUG_LENGTH,
+    MIN_AMOUNT,
+    MIN_COOKING_TIME,
+)
+
 User = get_user_model()
 
 
@@ -9,12 +20,12 @@ class Tag(models.Model):
     """Тег для рецепта (завтрак, обед, ужин)."""
 
     name = models.CharField(
-        max_length=32,
+        max_length=MAX_TAG_NAME_LENGTH,
         unique=True,
         verbose_name='Название'
     )
     slug = models.SlugField(
-        max_length=32,
+        max_length=MAX_TAG_SLUG_LENGTH,
         unique=True,
         verbose_name='Слаг'
     )
@@ -32,11 +43,11 @@ class Ingredient(models.Model):
     """Ингредиент для рецепта."""
 
     name = models.CharField(
-        max_length=128,
+        max_length=MAX_INGREDIENT_NAME_LENGTH,
         verbose_name='Название'
     )
     measurement_unit = models.CharField(
-        max_length=64,
+        max_length=MAX_MEASUREMENT_UNIT_LENGTH,
         verbose_name='Единица измерения'
     )
 
@@ -65,7 +76,7 @@ class Recipe(models.Model):
         verbose_name='Автор'
     )
     name = models.CharField(
-        max_length=256,
+        max_length=MAX_RECIPE_NAME_LENGTH,
         verbose_name='Название'
     )
     image = models.ImageField(
@@ -90,8 +101,11 @@ class Recipe(models.Model):
     cooking_time = models.PositiveSmallIntegerField(
         validators=[
             MinValueValidator(
-                1,
-                message='Время приготовления должно быть не менее 1 минуты.'
+                MIN_COOKING_TIME,
+                message=(
+                    f'Время приготовления должно быть не менее '
+                    f'{MIN_COOKING_TIME} минуты.'
+                )
             )
         ],
         verbose_name='Время приготовления (мин)'
@@ -101,7 +115,7 @@ class Recipe(models.Model):
         verbose_name='Дата публикации'
     )
     short_link = models.CharField(
-        max_length=10,
+        max_length=MAX_SHORT_LINK_LENGTH,
         unique=True,
         blank=True,
         null=True,
@@ -136,8 +150,8 @@ class RecipeIngredient(models.Model):
     amount = models.PositiveSmallIntegerField(
         validators=[
             MinValueValidator(
-                1,
-                message='Количество должно быть не менее 1.'
+                MIN_AMOUNT,
+                message=f'Количество должно быть не менее {MIN_AMOUNT}.'
             )
         ],
         verbose_name='Количество'
