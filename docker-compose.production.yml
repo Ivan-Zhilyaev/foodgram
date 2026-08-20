@@ -41,6 +41,7 @@ services:
     volumes:
       - static:/staticfiles/
       - media:/mediafiles/
+      - ../docs/:/usr/share/nginx/html/api/docs/
     ports:
       - "7000:80"
     depends_on:

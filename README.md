@@ -132,6 +132,11 @@ GitHub Actions.
 6. Сбор статики
 7. Отправка уведомления в Telegram
 
+### Ссылки
+
+Проект доступен по адресу: [Foodgram](https://food-gram.ru)
+Документация API: [API Docs](https://food-gram.ru/api/docs/)
+
 ## Автор
 
 **Иван Жиляев**
