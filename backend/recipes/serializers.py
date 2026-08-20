@@ -26,6 +26,8 @@ class IngredientSerializer(serializers.ModelSerializer):
 class RecipeMinifiedSerializer(serializers.ModelSerializer):
     """Сериализатор для краткого отображения рецепта."""
 
+    image = serializers.ImageField(read_only=True, allow_null=False)
+
     class Meta:
         model = Recipe
         fields = ('id', 'name', 'image', 'cooking_time')
@@ -82,6 +84,34 @@ class RecipeSerializer(serializers.ModelSerializer):
             'is_favorited',
             'is_in_shopping_cart',
         )
+
+        extra_kwargs = {
+            'image': {'required': True},
+            'ingredients': {'required': True},
+            'tags': {'required': True},
+            'name': {'required': True},
+            'text': {'required': True},
+            'cooking_time': {'required': True},
+        }
+
+    def validate(self, attrs):
+        """Проверяет обязательные поля при PATCH/PUT."""
+        if self.context['request'].method in ('PATCH', 'PUT'):
+            required_fields = ('ingredients', 'tags', 'image')
+            for field in required_fields:
+                if field not in attrs:
+                    raise serializers.ValidationError(
+                        {field: 'Это поле обязательно.'}
+                    )
+        return attrs
+
+    def validate_image(self, value):
+        """Проверяет, что изображение не пустое."""
+        if value is None or value == '':
+            raise serializers.ValidationError(
+                'Изображение обязательно.'
+            )
+        return value
 
     def validate_ingredients(self, value):
         """Проверяет, что ингредиенты не пусты и существуют в БД."""
@@ -176,7 +206,7 @@ class RecipeListSerializer(serializers.ModelSerializer):
     )
     is_favorited = serializers.SerializerMethodField(read_only=True)
     is_in_shopping_cart = serializers.SerializerMethodField(read_only=True)
-    image = serializers.ImageField(read_only=True)
+    image = serializers.ImageField(read_only=True, allow_null=False)
 
     class Meta:
         model = Recipe

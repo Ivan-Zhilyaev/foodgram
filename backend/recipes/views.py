@@ -16,6 +16,7 @@ from recipes.serializers import (
     RecipeSerializer,
     TagSerializer,
 )
+from users.views import UserPagination
 
 
 class TagViewSet(viewsets.ReadOnlyModelViewSet):
@@ -50,6 +51,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
     queryset = Recipe.objects.all()
     serializer_class = RecipeSerializer
     permission_classes = [IsAuthenticatedOrReadOnly]
+    pagination_class = UserPagination
 
     def get_permissions(self):
         """Создавать может авторизованный, редактировать — автор."""
