@@ -1,41 +1,13 @@
-from djoser.serializers import UserCreateSerializer, UserSerializer
+from djoser.serializers import UserSerializer
 from drf_extra_fields.fields import Base64ImageField
 from rest_framework import serializers
 
-from recipes.models import Ingredient, Recipe, Tag
+from core.constants import MIN_AMOUNT
+from recipes.models import Ingredient, Recipe, Subscription, Tag
 from users.models import User
 
 
-class CustomUserCreateSerializer(UserCreateSerializer):
-    """Сериализатор для регистрации пользователя."""
-
-    class Meta(UserCreateSerializer.Meta):
-        model = User
-        fields = (
-            'email',
-            'id',
-            'username',
-            'first_name',
-            'last_name',
-            'password',
-        )
-        extra_kwargs = {
-            'email': {'required': True},
-            'first_name': {'required': True},
-            'last_name': {'required': True},
-            'password': {'required': True},
-        }
-
-    def validate_email(self, value):
-        """Проверяет уникальность email."""
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError(
-                'Пользователь с таким email уже существует.'
-            )
-        return value
-
-
-class CustomUserSerializer(UserSerializer):
+class FoodgramUserSerializer(UserSerializer):
     """Сериализатор для отображения пользователя."""
 
     is_subscribed = serializers.SerializerMethodField(read_only=True)
@@ -55,22 +27,24 @@ class CustomUserSerializer(UserSerializer):
     def get_is_subscribed(self, obj):
         """Проверяет, подписан ли текущий пользователь на автора."""
         request = self.context.get('request')
-        if request is None or request.user.is_anonymous:
-            return False
-        return request.user.subscriptions.filter(author=obj).exists()
+        return (
+            request is not None
+            and request.user.is_authenticated
+            and request.user.subscriptions.filter(author=obj).exists()
+        )
 
 
-class UserWithRecipesSerializer(CustomUserSerializer):
+class UserWithRecipesSerializer(FoodgramUserSerializer):
     """Пользователь с рецептами для страницы подписок."""
 
     recipes = serializers.SerializerMethodField(read_only=True)
     recipes_count = serializers.IntegerField(
         source='recipes.count',
-        read_only=True
+        read_only=True,
     )
 
-    class Meta(CustomUserSerializer.Meta):
-        fields = CustomUserSerializer.Meta.fields + (
+    class Meta(FoodgramUserSerializer.Meta):
+        fields = FoodgramUserSerializer.Meta.fields + (
             'recipes',
             'recipes_count',
         )
@@ -87,7 +61,7 @@ class UserWithRecipesSerializer(CustomUserSerializer):
         return RecipeMinifiedSerializer(
             recipes,
             many=True,
-            context=self.context
+            context=self.context,
         ).data
 
 
@@ -112,62 +86,24 @@ class SubscribeSerializer(serializers.ModelSerializer):
     """Сериализатор для подписки/отписки."""
 
     class Meta:
-        model = User
-        fields = ()
+        model = Subscription
+        fields = ('user', 'author')
+        validators = [
+            serializers.UniqueTogetherValidator(
+                queryset=Subscription.objects.all(),
+                fields=('user', 'author'),
+                message='Вы уже подписаны на этого пользователя.',
+            )
+        ]
 
     def validate(self, data):
-        author = self.context.get('author')
-        user = self.context['request'].user
+        author = data.get('author')
+        user = data.get('user')
         if user == author:
             raise serializers.ValidationError(
                 'Нельзя подписаться на самого себя.'
             )
         return data
-
-    def create(self, validated_data):
-        from django.db import IntegrityError
-
-        author = self.context.get('author')
-        user = self.context['request'].user
-        try:
-            subscription = user.subscriptions.create(author=author)
-        except IntegrityError:
-            raise serializers.ValidationError(
-                'Вы уже подписаны на этого пользователя.'
-            )
-        return subscription
-
-
-class CustomTokenCreateSerializer(serializers.Serializer):
-    """Сериализатор для получения токена по email и паролю."""
-
-    email = serializers.EmailField()
-    password = serializers.CharField(
-        style={'input_type': 'password'},
-        trim_whitespace=False,
-    )
-
-    def validate(self, attrs):
-        email = attrs.get('email')
-        password = attrs.get('password')
-        if email and password:
-            try:
-                self.user = User.objects.get(email=email)
-            except User.DoesNotExist:
-                self.user = None
-            if self.user is None or not self.user.check_password(password):
-                msg = 'Невозможно войти с предоставленными учетными данными.'
-                raise serializers.ValidationError(
-                    msg,
-                    code='authorization',
-                )
-        else:
-            msg = 'Необходимо указать "email" и "password".'
-            raise serializers.ValidationError(
-                msg,
-                code='authorization',
-            )
-        return attrs
 
 
 class TagSerializer(serializers.ModelSerializer):
@@ -200,16 +136,16 @@ class RecipeMinifiedSerializer(serializers.ModelSerializer):
 
 
 class IngredientInRecipeSerializer(serializers.ModelSerializer):
-    """Ингредиент внутри рецепта с количеством."""
+    """Ингредиент внутри рецепта с количеством (для чтения)."""
 
     id = serializers.IntegerField(source='ingredient.id')
     name = serializers.CharField(
         source='ingredient.name',
-        read_only=True
+        read_only=True,
     )
     measurement_unit = serializers.CharField(
         source='ingredient.measurement_unit',
-        read_only=True
+        read_only=True,
     )
     amount = serializers.IntegerField()
 
@@ -218,18 +154,28 @@ class IngredientInRecipeSerializer(serializers.ModelSerializer):
         fields = ('id', 'name', 'measurement_unit', 'amount')
 
 
+class IngredientInRecipeCreateSerializer(serializers.Serializer):
+    """Сериализатор для ингредиента с количеством (для создания)."""
+
+    id = serializers.PrimaryKeyRelatedField(
+        queryset=Ingredient.objects.all(),
+        source='ingredient',
+    )
+    amount = serializers.IntegerField(min_value=MIN_AMOUNT)
+
+    class Meta:
+        fields = ('id', 'amount')
+
+
 class RecipeSerializer(serializers.ModelSerializer):
     """Сериализатор для создания и обновления рецепта."""
 
     image = Base64ImageField()
     tags = serializers.PrimaryKeyRelatedField(
         queryset=Tag.objects.all(),
-        many=True
+        many=True,
     )
-    ingredients = serializers.ListField(
-        child=serializers.DictField(),
-        write_only=True
-    )
+    ingredients = IngredientInRecipeCreateSerializer(many=True)
 
     class Meta:
         model = Recipe
@@ -249,14 +195,6 @@ class RecipeSerializer(serializers.ModelSerializer):
             'is_favorited',
             'is_in_shopping_cart',
         )
-        extra_kwargs = {
-            'image': {'required': True},
-            'ingredients': {'required': True},
-            'tags': {'required': True},
-            'name': {'required': True},
-            'text': {'required': True},
-            'cooking_time': {'required': True},
-        }
 
     def validate(self, attrs):
         """Проверяет обязательные поля при PATCH/PUT."""
@@ -278,27 +216,12 @@ class RecipeSerializer(serializers.ModelSerializer):
         return value
 
     def validate_ingredients(self, value):
-        """Проверяет, что ингредиенты не пусты и существуют в БД."""
+        """Проверяет, что ингредиенты не пусты и не повторяются."""
         if not value:
             raise serializers.ValidationError(
                 'Добавьте хотя бы один ингредиент.'
             )
-        ingredients_ids = [item.get('id') for item in value]
-        existing_ids = set(
-            Ingredient.objects.filter(
-                id__in=ingredients_ids
-            ).values_list('id', flat=True)
-        )
-        for item in value:
-            ingredient_id = item.get('id')
-            if ingredient_id not in existing_ids:
-                raise serializers.ValidationError(
-                    f'Ингредиент с id {ingredient_id} не существует.'
-                )
-            if not item.get('amount') or int(item.get('amount', 0)) < 1:
-                raise serializers.ValidationError(
-                    'Количество ингредиента должно быть не менее 1.'
-                )
+        ingredients_ids = [item['ingredient'].id for item in value]
         if len(ingredients_ids) != len(set(ingredients_ids)):
             raise serializers.ValidationError(
                 'Ингредиенты не должны повторяться.'
@@ -328,13 +251,11 @@ class RecipeSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """Обновляет рецепт с ингредиентами и тегами."""
-        ingredients_data = validated_data.pop('ingredients', None)
-        tags_data = validated_data.pop('tags', None)
-        if tags_data is not None:
-            instance.tags.set(tags_data)
-        if ingredients_data is not None:
-            instance.recipe_ingredients.all().delete()
-            self._save_ingredients(instance, ingredients_data)
+        ingredients_data = validated_data.pop('ingredients')
+        tags_data = validated_data.pop('tags')
+        instance.tags.set(tags_data)
+        instance.recipe_ingredients.all().delete()
+        self._save_ingredients(instance, ingredients_data)
         return super().update(instance, validated_data)
 
     def _save_ingredients(self, recipe, ingredients_data):
@@ -342,8 +263,8 @@ class RecipeSerializer(serializers.ModelSerializer):
         recipe_ingredients = [
             Recipe.ingredients.through(
                 recipe=recipe,
-                ingredient_id=item['id'],
-                amount=item['amount']
+                ingredient=item['ingredient'],
+                amount=item['amount'],
             )
             for item in ingredients_data
         ]
@@ -354,7 +275,7 @@ class RecipeSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         return RecipeListSerializer(
             instance,
-            context={'request': request}
+            context={'request': request},
         ).data
 
 
@@ -362,11 +283,11 @@ class RecipeListSerializer(serializers.ModelSerializer):
     """Сериализатор для чтения рецепта."""
 
     tags = TagSerializer(many=True, read_only=True)
-    author = CustomUserSerializer(read_only=True)
+    author = FoodgramUserSerializer(read_only=True)
     ingredients = IngredientInRecipeSerializer(
         many=True,
         read_only=True,
-        source='recipe_ingredients'
+        source='recipe_ingredients',
     )
     is_favorited = serializers.SerializerMethodField(read_only=True)
     is_in_shopping_cart = serializers.SerializerMethodField(read_only=True)
@@ -390,13 +311,17 @@ class RecipeListSerializer(serializers.ModelSerializer):
     def get_is_favorited(self, obj):
         """Проверяет, находится ли рецепт в избранном."""
         request = self.context.get('request')
-        if request is None or request.user.is_anonymous:
-            return False
-        return obj.favorites.filter(user=request.user).exists()
+        return (
+            request is not None
+            and request.user.is_authenticated
+            and obj.favorites.filter(user=request.user).exists()
+        )
 
     def get_is_in_shopping_cart(self, obj):
         """Проверяет, находится ли рецепт в списке покупок."""
         request = self.context.get('request')
-        if request is None or request.user.is_anonymous:
-            return False
-        return obj.shopping_cart.filter(user=request.user).exists()
+        return (
+            request is not None
+            and request.user.is_authenticated
+            and obj.shopping_carts.filter(user=request.user).exists()
+        )

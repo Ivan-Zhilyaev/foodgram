@@ -73,7 +73,7 @@ class FavoriteAdmin(admin.ModelAdmin):
 
     list_display = ('id', 'user', 'recipe')
     search_fields = ('user__username', 'recipe__name')
-    list_filter = ('user',)
+    list_filter = ('user', 'recipe')
 
 
 @admin.register(ShoppingCart)
@@ -82,7 +82,7 @@ class ShoppingCartAdmin(admin.ModelAdmin):
 
     list_display = ('id', 'user', 'recipe')
     search_fields = ('user__username', 'recipe__name')
-    list_filter = ('user',)
+    list_filter = ('user', 'recipe')
 
 
 @admin.register(Subscription)
@@ -90,3 +90,5 @@ class SubscriptionAdmin(admin.ModelAdmin):
     """Админ-зона подписок."""
 
     list_display = ('id', 'user', 'author')
+    search_fields = ('user__username', 'author__username')
+    list_filter = ('user', 'author')
