@@ -6,7 +6,11 @@ from django_filters.rest_framework import DjangoFilterBackend
 from djoser.views import UserViewSet as DjoserUserViewSet
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import (
+    AllowAny,
+    IsAuthenticated,
+    IsAuthenticatedOrReadOnly,
+)
 from rest_framework.response import Response
 import shortuuid
 
@@ -57,7 +61,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
 
     queryset = Recipe.objects.all()
     serializer_class = RecipeSerializer
-    permission_classes = [IsAuthorOrReadOnly]
+    permission_classes = [IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly]
     pagination_class = UserPagination
     filter_backends = [DjangoFilterBackend]
     filterset_class = RecipeFilter
@@ -92,12 +96,12 @@ class RecipeViewSet(viewsets.ModelViewSet):
         recipe = get_object_or_404(Recipe, pk=pk)
         if request.method == 'DELETE':
             return self._delete_relation(
-                recipe.favorites,
+                recipe.favorite_relations,
                 request.user,
                 'Рецепт не в избранном.',
             )
         return self._create_relation(
-            recipe.favorites,
+            recipe.favorite_relations,
             request.user,
             recipe,
             request,
@@ -114,12 +118,12 @@ class RecipeViewSet(viewsets.ModelViewSet):
         recipe = get_object_or_404(Recipe, pk=pk)
         if request.method == 'DELETE':
             return self._delete_relation(
-                recipe.shopping_carts,
+                recipe.shoppingcart_relations,
                 request.user,
                 'Рецепт не в списке покупок.',
             )
         return self._create_relation(
-            recipe.shopping_carts,
+            recipe.shoppingcart_relations,
             request.user,
             recipe,
             request,
@@ -167,7 +171,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         """Получает суммарный список ингредиентов."""
         ingredients = (
             RecipeIngredient.objects.filter(
-                recipe__shopping_carts__user=user
+                recipe__shoppingcart_relations__user=user
             )
             .values(
                 'ingredient__name',

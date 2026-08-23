@@ -1,6 +1,8 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from core.constants import MAX_USERNAME_LENGTH
+
 
 class User(AbstractUser):
     """Кастомная модель пользователя с аватаром."""
@@ -10,11 +12,11 @@ class User(AbstractUser):
         verbose_name='Email',
     )
     first_name = models.CharField(
-        max_length=150,
+        max_length=MAX_USERNAME_LENGTH,
         verbose_name='Имя',
     )
     last_name = models.CharField(
-        max_length=150,
+        max_length=MAX_USERNAME_LENGTH,
         verbose_name='Фамилия',
     )
     avatar = models.ImageField(

@@ -197,14 +197,40 @@ class RecipeSerializer(serializers.ModelSerializer):
         )
 
     def validate(self, attrs):
-        """Проверяет обязательные поля при PATCH/PUT."""
-        if self.context['request'].method in ('PATCH', 'PUT'):
-            required_fields = ('ingredients', 'tags', 'image')
-            for field in required_fields:
-                if field not in attrs:
-                    raise serializers.ValidationError(
-                        {field: 'Это поле обязательно.'}
-                    )
+        """Проверяет обязательные поля и дубликаты."""
+        request = self.context.get('request')
+
+        if request.method in ('POST', 'PATCH', 'PUT'):
+            ingredients = attrs.get('ingredients')
+            tags = attrs.get('tags')
+
+            if not ingredients:
+                raise serializers.ValidationError(
+                    {'ingredients': 'Добавьте хотя бы один ингредиент.'}
+                )
+            if not tags:
+                raise serializers.ValidationError(
+                    {'tags': 'Добавьте хотя бы один тег.'}
+                )
+
+            ingredients_ids = [item['ingredient'].id for item in ingredients]
+            if len(ingredients_ids) != len(set(ingredients_ids)):
+                raise serializers.ValidationError(
+                    {'ingredients': 'Ингредиенты не должны повторяться.'}
+                )
+
+            if len(tags) != len(set(tags)):
+                raise serializers.ValidationError(
+                    {'tags': 'Теги не должны повторяться.'}
+                )
+
+        required_fields = ('ingredients', 'tags')
+        for field in required_fields:
+            if field not in attrs:
+                raise serializers.ValidationError(
+                    {field: 'Это поле обязательно.'}
+                )
+
         return attrs
 
     def validate_image(self, value):
@@ -212,31 +238,6 @@ class RecipeSerializer(serializers.ModelSerializer):
         if value is None or value == '':
             raise serializers.ValidationError(
                 'Изображение обязательно.'
-            )
-        return value
-
-    def validate_ingredients(self, value):
-        """Проверяет, что ингредиенты не пусты и не повторяются."""
-        if not value:
-            raise serializers.ValidationError(
-                'Добавьте хотя бы один ингредиент.'
-            )
-        ingredients_ids = [item['ingredient'].id for item in value]
-        if len(ingredients_ids) != len(set(ingredients_ids)):
-            raise serializers.ValidationError(
-                'Ингредиенты не должны повторяться.'
-            )
-        return value
-
-    def validate_tags(self, value):
-        """Проверяет, что теги не пусты и не повторяются."""
-        if not value:
-            raise serializers.ValidationError(
-                'Добавьте хотя бы один тег.'
-            )
-        if len(value) != len(set(value)):
-            raise serializers.ValidationError(
-                'Теги не должны повторяться.'
             )
         return value
 
@@ -314,7 +315,7 @@ class RecipeListSerializer(serializers.ModelSerializer):
         return (
             request is not None
             and request.user.is_authenticated
-            and obj.favorites.filter(user=request.user).exists()
+            and obj.favorite_relations.filter(user=request.user).exists()
         )
 
     def get_is_in_shopping_cart(self, obj):
@@ -323,5 +324,5 @@ class RecipeListSerializer(serializers.ModelSerializer):
         return (
             request is not None
             and request.user.is_authenticated
-            and obj.shopping_carts.filter(user=request.user).exists()
+            and obj.shoppingcart_relations.filter(user=request.user).exists()
         )

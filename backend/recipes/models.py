@@ -222,12 +222,7 @@ class UserRecipeRelation(models.Model):
 
     class Meta:
         abstract = True
-        constraints = (
-            models.UniqueConstraint(
-                fields=('user', 'recipe'),
-                name='%(class)s_unique_user_recipe'
-            ),
-        )
+        default_related_name = '%(class)s_relations'
 
     def __str__(self):
         return f'{self.user.username} — {self.recipe.name}'
@@ -236,20 +231,8 @@ class UserRecipeRelation(models.Model):
 class Favorite(UserRecipeRelation):
     """Избранное: связь пользователя и рецепта."""
 
-    user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='favorites',
-        verbose_name='Пользователь'
-    )
-    recipe = models.ForeignKey(
-        Recipe,
-        on_delete=models.CASCADE,
-        related_name='favorites',
-        verbose_name='Рецепт'
-    )
-
     class Meta(UserRecipeRelation.Meta):
+        abstract = False
         verbose_name = 'Избранное'
         verbose_name_plural = 'Избранное'
         constraints = (
@@ -263,20 +246,8 @@ class Favorite(UserRecipeRelation):
 class ShoppingCart(UserRecipeRelation):
     """Список покупок: связь пользователя и рецепта."""
 
-    user = models.ForeignKey(
-        User,
-        on_delete=models.CASCADE,
-        related_name='shopping_carts',
-        verbose_name='Пользователь'
-    )
-    recipe = models.ForeignKey(
-        Recipe,
-        on_delete=models.CASCADE,
-        related_name='shopping_carts',
-        verbose_name='Рецепт'
-    )
-
     class Meta(UserRecipeRelation.Meta):
+        abstract = False
         verbose_name = 'Список покупок'
         verbose_name_plural = 'Список покупок'
         constraints = (
