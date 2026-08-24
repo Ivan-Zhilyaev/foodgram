@@ -198,38 +198,29 @@ class RecipeSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         """Проверяет обязательные поля и дубликаты."""
-        request = self.context.get('request')
 
-        if request.method in ('POST', 'PATCH', 'PUT'):
-            ingredients = attrs.get('ingredients')
-            tags = attrs.get('tags')
+        ingredients = attrs.get('ingredients')
+        tags = attrs.get('tags')
 
-            if not ingredients:
-                raise serializers.ValidationError(
-                    {'ingredients': 'Добавьте хотя бы один ингредиент.'}
-                )
-            if not tags:
-                raise serializers.ValidationError(
-                    {'tags': 'Добавьте хотя бы один тег.'}
-                )
+        if not ingredients:
+            raise serializers.ValidationError(
+                {'ingredients': 'Добавьте хотя бы один ингредиент.'}
+            )
+        if not tags:
+            raise serializers.ValidationError(
+                {'tags': 'Добавьте хотя бы один тег.'}
+            )
 
-            ingredients_ids = [item['ingredient'].id for item in ingredients]
-            if len(ingredients_ids) != len(set(ingredients_ids)):
-                raise serializers.ValidationError(
-                    {'ingredients': 'Ингредиенты не должны повторяться.'}
-                )
+        ingredients_ids = [item['ingredient'].id for item in ingredients]
+        if len(ingredients_ids) != len(set(ingredients_ids)):
+            raise serializers.ValidationError(
+                {'ingredients': 'Ингредиенты не должны повторяться.'}
+            )
 
-            if len(tags) != len(set(tags)):
-                raise serializers.ValidationError(
-                    {'tags': 'Теги не должны повторяться.'}
-                )
-
-        required_fields = ('ingredients', 'tags')
-        for field in required_fields:
-            if field not in attrs:
-                raise serializers.ValidationError(
-                    {field: 'Это поле обязательно.'}
-                )
+        if len(tags) != len(set(tags)):
+            raise serializers.ValidationError(
+                {'tags': 'Теги не должны повторяться.'}
+            )
 
         return attrs
 
@@ -315,7 +306,7 @@ class RecipeListSerializer(serializers.ModelSerializer):
         return (
             request is not None
             and request.user.is_authenticated
-            and obj.favorite_relations.filter(user=request.user).exists()
+            and obj.favorites_relations.filter(user=request.user).exists()
         )
 
     def get_is_in_shopping_cart(self, obj):
@@ -324,5 +315,5 @@ class RecipeListSerializer(serializers.ModelSerializer):
         return (
             request is not None
             and request.user.is_authenticated
-            and obj.shoppingcart_relations.filter(user=request.user).exists()
+            and obj.shoppingcarts_relations.filter(user=request.user).exists()
         )

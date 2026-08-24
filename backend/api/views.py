@@ -96,12 +96,12 @@ class RecipeViewSet(viewsets.ModelViewSet):
         recipe = get_object_or_404(Recipe, pk=pk)
         if request.method == 'DELETE':
             return self._delete_relation(
-                recipe.favorite_relations,
+                recipe.favorites_relations,
                 request.user,
                 'Рецепт не в избранном.',
             )
         return self._create_relation(
-            recipe.favorite_relations,
+            recipe.favorites_relations,
             request.user,
             recipe,
             request,
@@ -118,12 +118,12 @@ class RecipeViewSet(viewsets.ModelViewSet):
         recipe = get_object_or_404(Recipe, pk=pk)
         if request.method == 'DELETE':
             return self._delete_relation(
-                recipe.shoppingcart_relations,
+                recipe.shoppingcarts_relations,
                 request.user,
                 'Рецепт не в списке покупок.',
             )
         return self._create_relation(
-            recipe.shoppingcart_relations,
+            recipe.shoppingcarts_relations,
             request.user,
             recipe,
             request,
@@ -171,7 +171,7 @@ class RecipeViewSet(viewsets.ModelViewSet):
         """Получает суммарный список ингредиентов."""
         ingredients = (
             RecipeIngredient.objects.filter(
-                recipe__shoppingcart_relations__user=user
+                recipe__shoppingcarts_relations__user=user
             )
             .values(
                 'ingredient__name',

@@ -20,12 +20,12 @@ class RecipeFilter(filters.FilterSet):
         """Фильтрует рецепты по избранному."""
         user = self.request.user
         if value and user.is_authenticated:
-            return queryset.filter(favorite_relations__user=user)
+            return queryset.filter(favorites_relations__user=user)
         return queryset
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
         """Фильтрует рецепты по списку покупок."""
         user = self.request.user
         if value and user.is_authenticated:
-            return queryset.filter(shoppingcart_relations__user=user)
+            return queryset.filter(shoppingcarts_relations__user=user)
         return queryset

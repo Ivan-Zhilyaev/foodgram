@@ -222,7 +222,7 @@ class UserRecipeRelation(models.Model):
 
     class Meta:
         abstract = True
-        default_related_name = '%(class)s_relations'
+        default_related_name = '%(class)ss_relations'
 
     def __str__(self):
         return f'{self.user.username} — {self.recipe.name}'
